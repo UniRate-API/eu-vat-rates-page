@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EU VAT standard rates by country (and how to fetch them in code)</title>
+<meta name="description" content="Standard VAT rates for the 27 EU member states plus the UK and Northern Ireland, the EL/GR and XI country-code quirks, and how to look the rates up from code with a free API.">
+<style>
+body{font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif;max-width:50rem;margin:2rem auto;padding:0 1rem;color:#1f2430}
+table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #e2e5eb;padding:.35rem .5rem;text-align:left}
+td.num{text-align:right;font-variant-numeric:tabular-nums}pre{background:#f3f5f8;padding:.8rem;overflow-x:auto;border-radius:6px}
+footer{margin-top:3rem;font-size:.9rem;color:#5a6274}
+</style>
+</head>
+<body>
+<h1>EU VAT standard rates by country</h1>
+<p>Every EU member state sets its own standard VAT rate, with an EU-wide minimum of 15%. If you sell digital goods or services to EU consumers you charge the rate of the <em>buyer's</em> country, so a shop needs the full table, not just its home rate. Below are the standard rates for the 27 member states plus the United Kingdom and Northern Ireland, as returned by the <a href="https://unirateapi.com">UniRate API</a> VAT endpoint (data date 2026-01-22).</p>
+
+<table>
+<thead><tr><th>Country</th><th>Code</th><th class="num">Standard rate</th></tr></thead>
+<tbody>
+<tr><td>Austria</td><td><code>AT</code></td><td class="num">20%</td></tr>
+<tr><td>Belgium</td><td><code>BE</code></td><td class="num">21%</td></tr>
+<tr><td>Bulgaria</td><td><code>BG</code></td><td class="num">20%</td></tr>
+<tr><td>Croatia</td><td><code>HR</code></td><td class="num">25%</td></tr>
+<tr><td>Cyprus</td><td><code>CY</code></td><td class="num">19%</td></tr>
+<tr><td>Czechia</td><td><code>CZ</code></td><td class="num">21%</td></tr>
+<tr><td>Denmark</td><td><code>DK</code></td><td class="num">25%</td></tr>
+<tr><td>Estonia</td><td><code>EE</code></td><td class="num">24%</td></tr>
+<tr><td>Finland</td><td><code>FI</code></td><td class="num">25.5%</td></tr>
+<tr><td>France</td><td><code>FR</code></td><td class="num">20%</td></tr>
+<tr><td>Germany</td><td><code>DE</code></td><td class="num">19%</td></tr>
+<tr><td>Greece</td><td><code>EL</code></td><td class="num">24%</td></tr>
+<tr><td>Hungary</td><td><code>HU</code></td><td class="num">27%</td></tr>
+<tr><td>Ireland</td><td><code>IE</code></td><td class="num">23%</td></tr>
+<tr><td>Italy</td><td><code>IT</code></td><td class="num">22%</td></tr>
+<tr><td>Latvia</td><td><code>LV</code></td><td class="num">21%</td></tr>
+<tr><td>Lithuania</td><td><code>LT</code></td><td class="num">21%</td></tr>
+<tr><td>Luxembourg</td><td><code>LU</code></td><td class="num">17%</td></tr>
+<tr><td>Malta</td><td><code>MT</code></td><td class="num">18%</td></tr>
+<tr><td>Netherlands</td><td><code>NL</code></td><td class="num">21%</td></tr>
+<tr><td>Poland</td><td><code>PL</code></td><td class="num">23%</td></tr>
+<tr><td>Portugal</td><td><code>PT</code></td><td class="num">23%</td></tr>
+<tr><td>Romania</td><td><code>RO</code></td><td class="num">21%</td></tr>
+<tr><td>Slovak Republic</td><td><code>SK</code></td><td class="num">23%</td></tr>
+<tr><td>Slovenia</td><td><code>SI</code></td><td class="num">22%</td></tr>
+<tr><td>Spain</td><td><code>ES</code></td><td class="num">21%</td></tr>
+<tr><td>Sweden</td><td><code>SE</code></td><td class="num">25%</td></tr>
+<tr><td>United Kingdom (Northern Ireland)</td><td><code>XI</code></td><td class="num">20%</td></tr>
+<tr><td>United Kingdom (former Member State)</td><td><code>UK</code></td><td class="num">20%</td></tr>
+</tbody>
+</table>
+
+<h2>Gotchas</h2>
+<ul>
+<li><strong>Greece is <code>EL</code>, not <code>GR</code>.</strong> EU VAT systems (VIES, VAT numbers, OSS returns) use <code>EL</code>; ISO 3166 uses <code>GR</code>. Map between them if your address data is ISO.</li>
+<li><strong>Northern Ireland is <code>XI</code>.</strong> After Brexit, Northern Ireland follows EU VAT rules for goods and uses the <code>XI</code> prefix; the rest of the UK uses <code>GB</code> VAT numbers (listed here as <code>UK</code>).</li>
+<li><strong>Reduced rates exist.</strong> Most states have one or two reduced rates for food, books or transport. The table above is the standard rate only; check the category of what you sell.</li>
+<li><strong>Rates change.</strong> Finland moved to 25.5% in September 2024 and Estonia to 24% in July 2025. Load the table from a source that is kept current rather than hard-coding it.</li>
+<li><strong>Consumer prices include VAT</strong> in the EU. Compute net = gross / (1 + rate/100) when you need the net amount, and round once at the end.</li>
+</ul>
+
+<h2>Fetching the rates in code</h2>
+<p>With a free key from <a href="https://unirateapi.com">unirateapi.com</a>:</p>
+<pre><code>curl -H 'Accept: application/json' \
+  "https://api.unirateapi.com/api/vat/rates?api_key=$UNIRATE_API_KEY"</code></pre>
+<p>The response has a <code>vat_rates</code> object keyed by country code, each entry like <code>{"country_code": "DE", "country_name": "Germany", "vat_rate": 19}</code>. In JavaScript:</p>
+<pre><code>const res = await fetch(
+  `https://api.unirateapi.com/api/vat/rates?api_key=${process.env.UNIRATE_API_KEY}`,
+  { headers: { Accept: "application/json" } }
+);
+const { vat_rates } = await res.json();
+const gross = (net, cc) =&gt; Math.round(net * (1 + vat_rates[cc].vat_rate / 100) * 100) / 100;
+console.log(gross(100, "FR")); // 120</code></pre>
+<p>The same API converts the resulting prices between currencies; see the <a href="https://unirateapi.com/apidocs/">endpoint reference</a>. A CSV of these rates is in the open <a href="https://github.com/UniRate-API/unirate-exchange-rates">UniRate exchange-rates dataset</a>.</p>
+
+<footer>Maintained by the <a href="https://unirateapi.com">UniRate API</a> team. Rates as of 2026-01-22; check the API for current values. Source: <a href="https://github.com/UniRate-API/eu-vat-rates-page">github.com/UniRate-API/eu-vat-rates-page</a>.</footer>
+</body>
+</html>
